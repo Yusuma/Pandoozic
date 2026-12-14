@@ -336,7 +336,7 @@ async function handle(req, res) {
 http.createServer((req, res) => {
   handle(req, res).catch(e => { console.error(e); if (!res.headersSent) send(res, 500, { error: 'Erreur interne' }); });
 }).listen(PORT, HOST, () => {
-  console.log(`\n🎵 Playlist Transfer prêt sur ${process.env.BASE_URL}`);
+  console.log(`\n🐼 ${site.siteInfo().siteName} prêt sur ${process.env.BASE_URL}`);
   console.log(`   Spotify       : ${spotify.isConfigured() ? 'configuré' : 'non configuré (SPOTIFY_CLIENT_ID manquant)'}`);
   console.log(`   YouTube Music : ${youtube.isConfigured() ? 'configuré' : 'non configuré (GOOGLE_CLIENT_ID manquant)'}`);
   console.log('   Deezer, Apple Music, SoundCloud : sans clé\n');

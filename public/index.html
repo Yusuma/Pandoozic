@@ -5,11 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{SITE_NAME}} — transfère tes playlists</title>
   <meta name="description" content="Transfère tes playlists entre Spotify, YouTube Music, Deezer, Apple Music et SoundCloud.">
+  <link rel="icon" href="/panda.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <header class="top">
-    <div class="brand"><span class="logo">⇄</span> {{SITE_NAME}}</div>
+    <div class="brand"><a href="/" title="Retour à l'accueil"><img src="/panda.svg" alt="">{{SITE_NAME}}</a></div>
     <ol class="steps" id="steps">
       <li data-step="1">Source</li>
       <li data-step="2">Playlist</li>
@@ -23,8 +24,13 @@
 
     <!-- Étape 1 : source -->
     <section class="panel" id="step-1">
-      <h1>D'où vient ta playlist ?</h1>
-      <p class="lead">Choisis la plateforme de départ.</p>
+      <div class="hero">
+        <img src="/panda.svg" alt="Pandoo, le panda mascotte de {{SITE_NAME}}">
+        <div class="bubble">
+          <h1>Coucou, moi c'est Pandoo !</h1>
+          <p>Je t'aide à déménager tes playlists d'une plateforme à l'autre. Pour commencer, dis-moi d'où vient ta playlist.</p>
+        </div>
+      </div>
       <div class="grid" id="source-grid"></div>
 
       <div id="source-extra" class="extra" hidden></div>
@@ -33,7 +39,7 @@
     <!-- Étape 2 : playlist -->
     <section class="panel" id="step-2" hidden>
       <button class="back" data-goto="1">← Changer de source</button>
-      <h1>Quelle playlist ?</h1>
+      <div class="title-row"><img class="mascot-mini" src="/panda.svg" alt=""><h1>Quelle playlist ?</h1></div>
       <p class="lead" id="playlists-lead"></p>
       <div id="playlists" class="playlists"></div>
 
@@ -51,23 +57,24 @@
         </div>
         <p class="attribution" id="attribution" hidden></p>
         <ul id="tracks" class="tracks"></ul>
-        <div class="actions"><button class="primary" id="to-step-3">Choisir la destination →</button></div>
+        <div class="actions"><button class="secondary" data-goto="1">← Retour</button><button class="primary" id="to-step-3">Choisir la destination →</button></div>
       </div>
     </section>
 
     <!-- Étape 3 : destination -->
     <section class="panel" id="step-3" hidden>
       <button class="back" data-goto="2">← Revenir aux titres</button>
-      <h1>Vers quelle plateforme ?</h1>
+      <div class="title-row"><img class="mascot-mini" src="/panda.svg" alt=""><h1>Vers quelle plateforme ?</h1></div>
       <p class="lead">Sur Spotify et YouTube Music, la playlist est créée automatiquement. Sur Deezer, Apple Music et SoundCloud, tu obtiens la liste des titres avec un lien vers chacun, pour les ajouter toi-même.</p>
       <div class="grid" id="target-grid"></div>
       <div id="target-note" class="note" hidden></div>
-      <div class="actions"><button class="primary" id="start" disabled>Lancer le transfert</button></div>
+      <div class="actions"><button class="secondary" data-goto="2">← Retour</button><button class="primary" id="start" disabled>Lancer le transfert ♪</button></div>
     </section>
 
     <!-- Étape 4 : progression et résultats -->
     <section class="panel" id="step-4" hidden>
-      <h1 id="job-title">Transfert en cours…</h1>
+      <button class="back" id="back-4" hidden>← Changer de destination</button>
+      <div class="job-head"><img id="job-panda" src="/panda.svg" alt=""><h1 id="job-title">Transfert en cours…</h1></div>
       <div class="progress"><div class="bar" id="bar"></div></div>
       <p class="phase" id="phase"></p>
       <div id="job-warning" class="note warn" hidden></div>
@@ -98,6 +105,7 @@
   <!-- Acceptation des conditions (première visite) -->
   <div class="consent" id="consent" hidden>
     <div class="consent-box" role="dialog" aria-modal="true" aria-labelledby="consent-title">
+      <img src="/panda-happy.svg" alt="">
       <h2 id="consent-title">Bienvenue sur {{SITE_NAME}}</h2>
       <p>{{SITE_NAME}} recherche les titres de tes playlists sur d'autres plateformes. Seules les informations des titres (nom, artiste, durée) sont traitées : aucun fichier audio n'est copié, et tes connexions et résultats sont effacés à la fin de ta session.</p>
       <label class="check"><input type="checkbox" id="consent-check">

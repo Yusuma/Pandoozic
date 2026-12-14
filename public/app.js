@@ -2,13 +2,14 @@
 const $ = sel => document.querySelector(sel);
 const $$ = sel => [...document.querySelectorAll(sel)];
 
+// Pastilles aux couleurs pastel de chaque plateforme
 const LOOK = {
-  spotify: { color: '#1DB954', letter: 'S' },
-  youtube: { color: '#FF0033', letter: '▶' },
-  deezer: { color: '#A238FF', letter: 'D' },
-  apple: { color: '#FA243C', letter: 'A' },
-  soundcloud: { color: '#FF5500', letter: 'SC' },
-  text: { color: '#3a3a44', letter: 'T' },
+  spotify: { bg: '#cff5dc', fg: '#1f7a43', letter: 'S' },
+  youtube: { bg: '#ffe0e3', fg: '#c4304a', letter: '▶' },
+  deezer: { bg: '#eedcff', fg: '#7a3fc6', letter: 'D' },
+  apple: { bg: '#ffe0ea', fg: '#c2336a', letter: 'A' },
+  soundcloud: { bg: '#ffe4d1', fg: '#c25a12', letter: 'SC' },
+  text: { bg: '#ece8f3', fg: '#3a3347', letter: 'T' },
 };
 
 const state = {
@@ -53,13 +54,39 @@ function flash(msg, ok = false, html = false) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
+// Navigation entre les étapes : on peut revenir à toute étape déjà atteinte.
+let currentStep = 1;
+let maxStep = 1;
 function goto(step) {
+  currentStep = step;
+  if (step === 1) maxStep = Math.max(maxStep, 1);
+  maxStep = Math.max(maxStep, step);
   for (let i = 1; i <= 4; i++) $(`#step-${i}`).hidden = i !== step;
+  renderSteps();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function canReach(n) {
+  if (n > maxStep) return false;
+  if (n === 2) return state.playlists.length > 0 || state.tracks.length > 0;
+  if (n === 3) return state.tracks.length > 0;
+  if (n === 4) return Boolean(state.job);
+  return true;
+}
+function renderSteps() {
   $$('#steps li').forEach(li => {
     const n = Number(li.dataset.step);
-    li.className = n === step ? 'active' : n < step ? 'done' : '';
+    const reachable = n !== currentStep && canReach(n) && !(state.job?.status === 'running' && n !== 4);
+    li.className = (n === currentStep ? 'active' : '') + (reachable ? ' reachable' : '');
+    li.title = reachable ? `Revenir à l'étape ${n}` : '';
   });
 }
+$('#steps').addEventListener('click', e => {
+  const li = e.target.closest('li.reachable');
+  if (!li) return;
+  const n = Number(li.dataset.step);
+  goto(n);
+  if (n === 3) renderTargets();
+});
 
 const provider = id => state.providers.find(p => p.id === id);
 
@@ -78,7 +105,7 @@ function tile({ id, name, sub, badge, badgeClass, selected, disabled }) {
   const look = LOOK[id];
   return `<button class="tile${selected ? ' selected' : ''}${disabled ? ' disabled' : ''}" data-id="${id}" ${disabled ? 'aria-disabled="true"' : ''}>
     ${badge ? `<span class="badge ${badgeClass || ''}">${esc(badge)}</span>` : ''}
-    <div class="dot" style="background:${look.color}">${look.letter}</div>
+    <div class="dot" style="background:${look.bg};color:${look.fg}">${look.letter}</div>
     <div class="name">${esc(name)}</div>
     <div class="sub">${esc(sub)}</div>
   </button>`;
@@ -172,7 +199,15 @@ function renderSourceExtra() {
 $('#source-grid').addEventListener('click', e => {
   const t = e.target.closest('.tile');
   if (!t || t.classList.contains('disabled')) return;
-  if (state.source !== t.dataset.id) state.sourceInput = '';
+  if (state.source !== t.dataset.id) {
+    // Nouvelle source : on repart de zéro pour les étapes suivantes
+    state.sourceInput = '';
+    state.playlists = [];
+    state.tracks = [];
+    state.job = null;
+    maxStep = 1;
+    renderSteps();
+  }
   state.source = t.dataset.id;
   flash('');
   renderSources();
@@ -345,6 +380,12 @@ function renderJob() {
   const job = state.job;
   const links = job.mode === 'links';
   const pct = job.total ? Math.round((job.done / job.total) * 100) : 0;
+  const panda = $('#job-panda');
+  const running = job.status === 'running';
+  panda.src = running || job.status === 'error' ? '/panda.svg' : '/panda-happy.svg';
+  panda.classList.toggle('groove', running);
+  $('#back-4').hidden = running;
+  renderSteps();
   $('#bar').style.width = pct + '%';
   $('#phase').textContent = job.status === 'running' ? `${job.done} / ${job.total} — ${job.phase || ''}` : '';
   $('#job-title').textContent = job.status === 'running'
@@ -437,6 +478,7 @@ $('#copy-links').onclick = async () => {
 $('#cancel').onclick = () => api(`/api/jobs/${state.job.id}/cancel`, {}).catch(() => {});
 $('#restart').onclick = () => { flash(''); state.target = null; goto(3); renderTargets(); };
 $$('[data-goto]').forEach(b => b.onclick = () => goto(Number(b.dataset.goto)));
+$('#back-4').onclick = () => { flash(''); goto(3); renderTargets(); };
 
 // ---------- Démarrage ----------
 async function refreshProviders() {

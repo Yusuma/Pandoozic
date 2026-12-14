@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Pandoo, le panda mascotte avec son casque">
+  <!-- Notes de musique -->
+  <g fill="#9ED8C3">
+    <circle cx="170" cy="40" r="7"/>
+    <rect x="175" y="10" width="3.5" height="31" rx="1.5"/>
+    <path d="M178.5 10 q12 4 10 16 q-3 -8 -10 -8z"/>
+  </g>
+  <g fill="#A9C9F5">
+    <circle cx="26" cy="34" r="5.5"/>
+    <rect x="30" y="12" width="3" height="23" rx="1.5"/>
+    <circle cx="44" cy="28" r="5.5"/>
+    <rect x="48" y="6" width="3" height="23" rx="1.5"/>
+    <rect x="30" y="6" width="21" height="5" rx="2"/>
+  </g>
+  <!-- Oreilles -->
+  <circle cx="57" cy="62" r="22" fill="#3A3347"/>
+  <circle cx="143" cy="62" r="22" fill="#3A3347"/>
+  <circle cx="57" cy="62" r="10" fill="#5A5068"/>
+  <circle cx="143" cy="62" r="10" fill="#5A5068"/>
+  <!-- Tête -->
+  <ellipse cx="100" cy="112" rx="70" ry="62" fill="#FFFFFF" stroke="#3A3347" stroke-width="3"/>
+  <!-- Arceau du casque -->
+  <path d="M33 112 C28 18 172 18 167 112" fill="none" stroke="#C3B1E1" stroke-width="13" stroke-linecap="round"/>
+  <path d="M40 100 C40 36 160 36 160 100" fill="none" stroke="#DCCFF2" stroke-width="4" stroke-linecap="round"/>
+  <!-- Écouteurs -->
+  <rect x="16" y="90" width="34" height="50" rx="15" fill="#FFB7CE" stroke="#3A3347" stroke-width="3"/>
+  <rect x="24" y="99" width="18" height="32" rx="9" fill="#FFD6E3"/>
+  <rect x="150" y="90" width="34" height="50" rx="15" fill="#FFB7CE" stroke="#3A3347" stroke-width="3"/>
+  <rect x="158" y="99" width="18" height="32" rx="9" fill="#FFD6E3"/>
+  <!-- Taches des yeux -->
+  <ellipse cx="76" cy="112" rx="16" ry="21" transform="rotate(-28 76 112)" fill="#3A3347"/>
+  <ellipse cx="124" cy="112" rx="16" ry="21" transform="rotate(28 124 112)" fill="#3A3347"/>
+  <!-- Yeux -->
+  <circle cx="78" cy="110" r="7.5" fill="#FFFFFF"/>
+  <circle cx="122" cy="110" r="7.5" fill="#FFFFFF"/>
+  <circle cx="79" cy="111" r="4.5" fill="#3A3347"/>
+  <circle cx="121" cy="111" r="4.5" fill="#3A3347"/>
+  <circle cx="80.5" cy="109" r="1.8" fill="#FFFFFF"/>
+  <circle cx="122.5" cy="109" r="1.8" fill="#FFFFFF"/>
+  <!-- Joues -->
+  <ellipse cx="60" cy="140" rx="11" ry="6.5" fill="#FFB7CE" opacity=".75"/>
+  <ellipse cx="140" cy="140" rx="11" ry="6.5" fill="#FFB7CE" opacity=".75"/>
+  <!-- Nez et bouche -->
+  <ellipse cx="100" cy="131" rx="7.5" ry="5" fill="#3A3347"/>
+  <path d="M90 139 Q95 146 100 139 Q105 146 110 139" fill="none" stroke="#3A3347" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
