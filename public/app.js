@@ -508,15 +508,59 @@ function renderJob() {
     pills.push(`<span class="pill added">≈ ${(job.skippedSearches * 100).toLocaleString('fr-FR')} unités de quota économisées</span>`);
   }
   if (job.target === 'soundcloud') pills.push(`<span class="pill unsure">${count('search_link')} liens de recherche</span>`);
-  else pills.push(`<span class="pill found">${count('found')} trouvés</span>`);
+  else pills.push(`<span class="pill found">${count('found')} trouvé${count('found') > 1 ? 's' : ''}</span>`);
   if (count('unsure')) pills.push(`<span class="pill unsure">${count('unsure')} à vérifier</span>`);
   const nf = count('not_found') + count('error') + count('skipped');
-  if (nf) pills.push(`<span class="pill not_found">${nf} introuvables</span>`);
+  if (nf) pills.push(`<span class="pill not_found">${nf} introuvable${nf > 1 ? 's' : ''}</span>`);
   $('#summary').innerHTML = pills.join('');
 
+  renderRecap();
   $('#links-hint').hidden = !links;
+  $$('#filters .only-auto').forEach(b => { b.hidden = links; });
   $('#filters').hidden = job.target === 'soundcloud';
   renderResults();
+}
+
+// Récapitulatif : ce qui a été ajouté, ce qui était déjà là, ce qui n'a pas été ajouté.
+const REASON = {
+  not_found: 'introuvable',
+  unsure: 'à vérifier',
+  error: 'erreur',
+  skipped: 'quota du jour atteint',
+};
+function renderRecap() {
+  const job = state.job;
+  const box = $('#recap');
+  if (job.mode === 'links' || job.status === 'running' && !state.results.length) { box.hidden = true; return; }
+  const added = state.results.filter(r => r.added);
+  const already = state.results.filter(r => r.status === 'already');
+  const missing = state.results.filter(r => !r.added && r.status !== 'already');
+  const line = r => `<li>${esc(r.source.title)} <span class="a">— ${esc((r.source.artists || []).join(', '))}</span>${REASON[r.status] ? ` <em>(${REASON[r.status]})</em>` : ''}</li>`;
+  const col = (cls, rows, label, empty) => `
+    <details class="recap-col ${cls}"${rows.length && rows.length <= 8 ? ' open' : ''}>
+      <summary><b>${rows.length}</b> ${label}</summary>
+      ${rows.length ? `<ul>${rows.map(line).join('')}</ul>` : `<p class="a">${empty}</p>`}
+    </details>`;
+  const where = job.existing ? `ta playlist « ${esc(job.playlistName)} »` : `la nouvelle playlist « ${esc(job.playlistName)} »`;
+  let intro;
+  if (job.status === 'running') intro = `Pandoo compare et ajoute les titres dans ${where}…`;
+  else if (job.existing) {
+    intro = already.length
+      ? `J'ai comparé ta sélection avec ${where} : <b>${already.length} titre${already.length > 1 ? 's étaient' : ' était'} déjà dedans</b>, je ne les ai pas ajoutés en double.`
+      : `J'ai comparé ta sélection avec ${where} : aucun titre n'y était déjà.`;
+  } else {
+    intro = `Voici ce qui se trouve maintenant dans ${where}.`;
+    if (already.length) intro += ` ${already.length} doublon${already.length > 1 ? 's' : ''} de ta sélection n'${already.length > 1 ? 'ont' : 'a'} été ajouté${already.length > 1 ? 's' : ''} qu'une fois.`;
+  }
+  box.hidden = false;
+  box.innerHTML = `
+    <div class="recap-head"><img src="/panda-happy.svg" alt=""><p>${intro}</p></div>
+    <div class="recap-grid">
+      ${col('added', added, `ajouté${added.length > 1 ? 's' : ''}`, 'Aucun titre ajouté.')}
+      ${col('already', already, job.existing ? 'déjà dans la playlist' : 'doublons écartés', job.existing ? 'Aucun titre en commun.' : 'Aucun doublon.')}
+      ${col('missing', missing, `non ajouté${missing.length > 1 ? 's' : ''}`, 'Rien à signaler.')}
+    </div>
+    ${missing.length && job.status !== 'running' ? '<p class="hint">Pour les titres non ajoutés, utilise le filtre « Introuvables » ou « À vérifier » ci-dessous : chaque titre a un lien de recherche.</p>' : ''}`;
 }
 
 function renderResults() {
@@ -524,11 +568,17 @@ function renderResults() {
   const done = doneSet();
   const f = state.filter;
   const rows = state.results.filter(r =>
-    f === 'all' || r.status === f || (f === 'found' && r.status === 'already') || (f === 'not_found' && ['not_found', 'error', 'skipped'].includes(r.status)));
+    f === 'all' || r.status === f
+    || (f === 'added' && r.added)
+    || (f === 'found' && r.status === 'already')
+    || (f === 'not_found' && ['not_found', 'error', 'skipped'].includes(r.status)));
   $('#results').innerHTML = rows.map(r => {
     const [icon, label] = STATUS[r.status] || ['?', r.status];
-    const match = r.match ? `<div class="t">${esc(r.match.title)}</div><div class="a">${esc((r.match.artists || []).join(', '))}</div>`
-      : `<div class="a">${r.status === 'search_link' ? 'Recherche sur ' + esc(state.job.targetName) : r.added ? '' : 'Pas de correspondance sûre'}</div>`;
+    const tag = links ? '' : r.added ? '<span class="tag added">Ajouté</span>'
+      : r.status === 'already' ? '<span class="tag already">Déjà dans la playlist</span>'
+      : '<span class="tag missing">Non ajouté</span>';
+    const match = tag + (r.match ? `<div class="t">${esc(r.match.title)}</div><div class="a">${esc((r.match.artists || []).join(', '))}</div>`
+      : `<div class="a">${r.status === 'search_link' ? 'Recherche sur ' + esc(state.job.targetName) : 'Pas de correspondance sûre'}</div>`);
     const openLabel = links
       ? (r.status === 'found' || r.status === 'unsure' ? 'Ouvrir le titre ↗' : 'Rechercher ↗')
       : (r.added || r.status === 'already' ? '' : 'Rechercher ↗');

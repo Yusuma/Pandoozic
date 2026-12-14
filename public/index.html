@@ -100,6 +100,7 @@
       <div id="job-warning" class="note warn" hidden></div>
 
       <div class="summary" id="summary"></div>
+      <div class="recap" id="recap" hidden></div>
       <div class="result-actions" id="result-actions" hidden>
         <a class="primary" id="open-playlist" target="_blank" rel="noopener" hidden>Ouvrir la playlist</a>
         <button class="secondary" id="export-csv">Exporter en CSV</button>
@@ -110,6 +111,8 @@
 
       <div class="filters" id="filters">
         <button data-filter="all" class="on">Tous</button>
+        <button data-filter="added" class="only-auto">Ajoutés</button>
+        <button data-filter="already" class="only-auto">Déjà présents</button>
         <button data-filter="found">Trouvés</button>
         <button data-filter="unsure">À vérifier</button>
         <button data-filter="not_found">Introuvables</button>

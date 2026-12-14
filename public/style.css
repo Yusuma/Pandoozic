@@ -245,3 +245,29 @@ input[type=search]:focus { outline: none; border-color: var(--accent-btn); box-s
   .choices { grid-template-columns: 1fr; }
   input[type=search] { min-width: 0; width: 100%; }
 }
+
+/* ---------- Récapitulatif du transfert ---------- */
+.recap { background: #fdf8fb; border: 2px dashed var(--line); border-radius: 22px; padding: 18px; margin-bottom: 20px; }
+.recap-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.recap-head img { width: 52px; height: 52px; flex: none; }
+.recap-head p { margin: 0; }
+.recap-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.recap-col { background: #fff; border-radius: 18px; padding: 12px 14px; border: 2px solid var(--line); }
+.recap-col summary { cursor: pointer; font-weight: 700; list-style: none; }
+.recap-col summary::-webkit-details-marker { display: none; }
+.recap-col summary::after { content: " ▾"; color: var(--muted); font-size: 12px; }
+.recap-col summary b { font-size: 20px; margin-right: 4px; }
+.recap-col.added { border-color: #cdeed8; } .recap-col.added summary b { color: var(--ok); }
+.recap-col.already { border-color: #d9c9f6; } .recap-col.already summary b { color: var(--accent); }
+.recap-col.missing { border-color: #ffd9c2; } .recap-col.missing summary b { color: var(--warn); }
+.recap-col ul { margin: 10px 0 0; padding-left: 18px; font-size: 13px; max-height: 220px; overflow: auto; }
+.recap-col li { margin-bottom: 4px; }
+.recap-col em { color: var(--warn); font-style: normal; font-size: 12px; }
+.recap-col p { margin: 8px 0 0; font-size: 13px; }
+.recap .a { color: var(--muted); }
+.tag { display: inline-block; font-size: 11px; font-weight: 800; padding: 2px 9px; border-radius: 999px; margin-bottom: 4px; }
+.tag.added { background: var(--ok-soft); color: var(--ok); }
+.tag.already { background: var(--accent-soft); color: var(--accent); }
+.tag.missing { background: var(--warn-soft); color: var(--warn); }
+@media (max-width: 640px) { .recap-grid { grid-template-columns: 1fr; } }
+.status.already { background: var(--accent-soft); color: var(--accent); }
