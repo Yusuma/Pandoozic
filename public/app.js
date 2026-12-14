@@ -504,6 +504,9 @@ function renderJob() {
   const pills = [];
   if (!links) pills.push(`<span class="pill added">${added} ajouté${added > 1 ? 's' : ''} à la playlist</span>`);
   if (count('already')) pills.push(`<span class="pill found">${count('already')} déjà présent${count('already') > 1 ? 's' : ''}</span>`);
+  if (job.target === 'youtube' && job.skippedSearches) {
+    pills.push(`<span class="pill added">≈ ${(job.skippedSearches * 100).toLocaleString('fr-FR')} unités de quota économisées</span>`);
+  }
   if (job.target === 'soundcloud') pills.push(`<span class="pill unsure">${count('search_link')} liens de recherche</span>`);
   else pills.push(`<span class="pill found">${count('found')} trouvés</span>`);
   if (count('unsure')) pills.push(`<span class="pill unsure">${count('unsure')} à vérifier</span>`);

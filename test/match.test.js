@@ -64,3 +64,20 @@ test('lecture de texte et de CSV Exportify', () => {
   assert.strictEqual(csv[0].isrc, 'USQX91300108');
   assert.strictEqual(csv[0].durationMs, 369626);
 });
+
+test('comparaison avec une playlist YouTube existante (titre déjà présent)', () => {
+  const src = { title: 'Get Lucky (feat. Pharrell Williams & Nile Rodgers)', artists: ['Daft Punk', 'Pharrell Williams', 'Nile Rodgers'], durationMs: 369000 };
+  const existing = [
+    { ...parseVideo('Daft Punk - Get Lucky (Official Audio) ft. Pharrell Williams, Nile Rodgers', 'DaftPunkVEVO'),
+      freeText: 'Daft Punk - Get Lucky (Official Audio) ft. Pharrell Williams, Nile Rodgers DaftPunkVEVO', durationMs: 368000 },
+    { ...parseVideo('Starboy', 'The Weeknd - Topic'), freeText: 'Starboy The Weeknd - Topic', durationMs: 230000 },
+  ];
+  assert.strictEqual(pickBest(src, existing).status, 'found');
+  assert.strictEqual(pickBest({ title: 'Instant Crush', artists: ['Daft Punk'], durationMs: 337000 }, existing).status, 'not_found');
+});
+
+test('comparaison avec une playlist Spotify existante (même ISRC)', () => {
+  const src = { title: 'Alors on danse - Radio Edit', artists: ['Stromae'], isrc: 'BE6F50900015' };
+  const existing = [{ title: 'Alors on danse', artists: ['Stromae'], isrc: 'BE6F50900015' }];
+  assert.strictEqual(pickBest(src, existing).status, 'found');
+});

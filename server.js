@@ -17,6 +17,7 @@ const apple = require('./lib/providers/apple');
 const soundcloud = require('./lib/providers/soundcloud');
 const { parseText } = require('./lib/providers/text');
 const site = require('./lib/site');
+const { pickBest } = require('./lib/match');
 
 const PROVIDERS = { spotify, youtube, deezer, apple, soundcloud };
 const SOURCES = ['spotify', 'youtube', 'deezer', 'text'];
@@ -138,9 +139,12 @@ function summarizeTrack(t) {
 async function runJob(job, session, target, tracks, playlistName, existingId) {
   try {
     let existing = new Set();
+    let existingTracks = [];
     if (target.mode === 'connected' && existingId) {
-      job.phase = 'Lecture de ta playlist…';
-      existing = await target.existingKeys(session, existingId);
+      job.phase = 'Comparaison avec ta playlist…';
+      const ex = await target.existingTracks(session, existingId);
+      existing = ex.keys;
+      existingTracks = ex.tracks;
       job.playlistId = existingId;
       job.playlistUrl = target.playlistUrl(existingId);
     } else if (target.mode === 'connected') {
@@ -164,6 +168,23 @@ async function runJob(job, session, target, tracks, playlistName, existingId) {
       const track = tracks[i];
       job.phase = `Recherche : ${track.artists?.[0] ? track.artists[0] + ' – ' : ''}${track.title}`;
       const row = { index: i, source: summarizeTrack(track) };
+
+      // Déjà dans la playlist de destination ? On l'écarte sans aucune recherche (aucun quota dépensé).
+      if (existingTracks.length) {
+        const pre = pickBest(track, existingTracks);
+        if (pre.status === 'found') {
+          row.status = 'already';
+          row.score = pre.score;
+          row.match = { title: pre.candidate.title, artists: pre.candidate.artists };
+          row.url = pre.candidate.url;
+          row.searchUrl = target.fallbackUrl(track);
+          job.skippedSearches = (job.skippedSearches || 0) + 1;
+          job.results.push(row);
+          job.done = i + 1;
+          continue;
+        }
+      }
+
       try {
         if (track.deezerId && (target.id === 'spotify')) await deezer.enrichIsrc(track);
         const best = await target.findTrack(session, track);
@@ -177,6 +198,7 @@ async function runJob(job, session, target, tracks, playlistName, existingId) {
           row.status = 'already';
         } else if (target.mode === 'connected' && best.status === 'found') {
           existing.add(target.keyOf(best.candidate)); // évite aussi les doublons dans la sélection
+          existingTracks.push(best.candidate);         // un doublon plus loin sera écarté sans recherche
           if (target.addOneByOne) await target.addTracks(session, job.playlistId, [best.candidate]);
           else { pending.push(best.candidate); if (pending.length >= 100) await flush(); }
           row.added = true;
