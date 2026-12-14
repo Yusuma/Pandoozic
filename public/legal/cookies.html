@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cookies — {{SITE_NAME}}</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="top"><div class="brand"><a href="/"><span class="logo">⇄</span> {{SITE_NAME}}</a></div></header>
+  <main>
+    <article class="panel legal">
+      <h1>Politique relative aux cookies</h1>
+      <p class="updated">Dernière mise à jour : {{UPDATED}}</p>
+
+      <h2>En résumé</h2>
+      <p>{{SITE_NAME}} n'utilise <b>aucun cookie publicitaire, aucun outil de mesure d'audience et aucun traceur tiers</b>. Il utilise seulement un cookie et quelques éléments de stockage du navigateur strictement nécessaires à son fonctionnement.</p>
+      <p>Conformément à l'article 82 de la loi « Informatique et Libertés » et aux recommandations de la CNIL, ces traceurs ne nécessitent pas votre consentement : c'est pourquoi aucun bandeau cookies ne s'affiche. Ils sont présentés ici par transparence.</p>
+
+      <h2>Liste des traceurs utilisés</h2>
+      <table>
+        <thead><tr><th>Nom</th><th>Type</th><th>Utilité</th><th>Durée</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><code>sid</code></td>
+            <td>Cookie interne, inaccessible aux scripts (HttpOnly)</td>
+            <td>Identifiant aléatoire qui relie votre navigateur à votre session sur le serveur : connexions aux plateformes, transfert en cours. Il ne contient aucune information personnelle.</td>
+            <td>12 heures</td>
+          </tr>
+          <tr>
+            <td><code>legal-accepted-…</code></td>
+            <td>Stockage local du navigateur (localStorage)</td>
+            <td>Retient que vous avez accepté les CGU et la politique de confidentialité, pour ne pas vous le redemander à chaque visite.</td>
+            <td>Jusqu'à ce que vous l'effaciez</td>
+          </tr>
+          <tr>
+            <td><code>done:…</code></td>
+            <td>Stockage local du navigateur (localStorage)</td>
+            <td>Retient les titres que vous avez cochés comme « ajoutés » en mode liens.</td>
+            <td>Jusqu'à ce que vous l'effaciez</td>
+          </tr>
+          <tr>
+            <td><code>draft</code></td>
+            <td>Stockage de session du navigateur (sessionStorage)</td>
+            <td>Garde votre sélection (playlist, titres, destination) pendant que vous vous connectez à Spotify ou à Google.</td>
+            <td>Supprimé à votre retour sur le site, ou à la fermeture de l'onglet</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>Le stockage local et le stockage de session restent dans votre navigateur : ils ne sont jamais envoyés à notre serveur.</p>
+
+      <h2>Sites des plateformes</h2>
+      <p>Lorsque vous vous connectez à Spotify ou à Google, ou lorsque vous ouvrez un lien vers Deezer, Apple Music, SoundCloud ou YouTube Music, vous êtes sur le site de cette plateforme. Celle-ci peut déposer ses propres cookies, selon sa politique et avec votre accord. {{SITE_NAME}} n'a aucun accès à ces cookies.</p>
+
+      <h2>Supprimer ces données</h2>
+      <p>Pour supprimer ces données :</p>
+      <ul>
+        <li>cliquez sur « Déconnecter mes comptes et effacer mes données », en bas de la page d'accueil ;</li>
+        <li>ou supprimez les cookies et les données de site de {{SITE_NAME}} dans les réglages de votre navigateur.</li>
+      </ul>
+      <p>Si vous bloquez le cookie <code>sid</code>, la connexion aux plateformes ne fonctionnera pas.</p>
+    </article>
+  </main>
+  <footer><nav class="legal-links"><a href="/">Accueil</a><a href="/legal/mentions-legales">Mentions légales</a><a href="/legal/cgu">CGU</a><a href="/legal/confidentialite">Confidentialité</a><a href="/legal/cookies">Cookies</a></nav></footer>
+</body>
+</html>

@@ -1,0 +1,506 @@
+// Interface de Playlist Transfer (JavaScript sans framework).
+const $ = sel => document.querySelector(sel);
+const $$ = sel => [...document.querySelectorAll(sel)];
+
+const LOOK = {
+  spotify: { color: '#1DB954', letter: 'S' },
+  youtube: { color: '#FF0033', letter: '▶' },
+  deezer: { color: '#A238FF', letter: 'D' },
+  apple: { color: '#FA243C', letter: 'A' },
+  soundcloud: { color: '#FF5500', letter: 'SC' },
+  text: { color: '#3a3a44', letter: 'T' },
+};
+
+const state = {
+  providers: [],
+  siteName: 'Pandoozic',
+  contactEmail: null,
+  source: null,
+  sourceInput: '',
+  playlists: [],
+  playlist: null,
+  tracks: [],
+  checked: new Set(),
+  name: '',
+  target: null,
+  job: null,
+  results: [],
+  filter: 'all',
+};
+
+// ---------- Utilitaires ----------
+async function api(path, body) {
+  const res = await fetch(path, body === undefined ? {} : {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `Erreur ${res.status}`);
+  return data;
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function flash(msg, ok = false, html = false) {
+  const el = $('#flash');
+  if (!msg) { el.hidden = true; return; }
+  if (html) el.innerHTML = msg; else el.textContent = msg;
+  el.className = 'flash' + (ok === true ? ' ok' : ok === 'warn' ? ' warn' : '');
+  el.hidden = false;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function goto(step) {
+  for (let i = 1; i <= 4; i++) $(`#step-${i}`).hidden = i !== step;
+  $$('#steps li').forEach(li => {
+    const n = Number(li.dataset.step);
+    li.className = n === step ? 'active' : n < step ? 'done' : '';
+  });
+}
+
+const provider = id => state.providers.find(p => p.id === id);
+
+// Explication affichée quand une plateforme n'accepte que les comptes autorisés.
+function restrictedText(p, as) {
+  const ask = state.contactEmail
+    ? ` Pour demander l'accès, écris à <a href="mailto:${esc(state.contactEmail)}">${esc(state.contactEmail)}</a>.`
+    : '';
+  const alt = as === 'source'
+    ? 'Sinon, utilise « Texte ou CSV » en collant la liste de tes titres (une ligne « Artiste - Titre » par morceau).'
+    : 'Sinon, choisis Deezer, Apple Music ou SoundCloud : ils fonctionnent pour tout le monde.';
+  return `<p><b>${esc(p.name)} est en accès limité.</b> Les règles de ${esc(p.name)} réservent pour l'instant la connexion aux comptes ajoutés par l'administrateur de ${esc(state.siteName)}.${ask}</p><p>${alt}</p>`;
+}
+
+function tile({ id, name, sub, badge, badgeClass, selected, disabled }) {
+  const look = LOOK[id];
+  return `<button class="tile${selected ? ' selected' : ''}${disabled ? ' disabled' : ''}" data-id="${id}" ${disabled ? 'aria-disabled="true"' : ''}>
+    ${badge ? `<span class="badge ${badgeClass || ''}">${esc(badge)}</span>` : ''}
+    <div class="dot" style="background:${look.color}">${look.letter}</div>
+    <div class="name">${esc(name)}</div>
+    <div class="sub">${esc(sub)}</div>
+  </button>`;
+}
+
+// Garde l'avancement pendant la redirection vers Spotify / Google
+function saveDraft() {
+  sessionStorage.setItem('draft', JSON.stringify({
+    source: state.source, sourceInput: state.sourceInput, playlist: state.playlist,
+    tracks: state.tracks, checked: [...state.checked], name: $('#playlist-name').value, target: state.target,
+  }));
+}
+function loadDraft() {
+  try {
+    const d = JSON.parse(sessionStorage.getItem('draft') || 'null');
+    sessionStorage.removeItem('draft');
+    return d;
+  } catch { return null; }
+}
+
+// ---------- Étape 1 : source ----------
+function renderSources() {
+  const items = state.providers.filter(p => p.asSource).map(p => {
+    if (p.mode === 'connected') {
+      return tile({
+        id: p.id, name: p.name,
+        sub: p.connected ? `Connecté : ${p.user}` : p.configured ? 'Connexion à ton compte' : 'Non configuré sur ce serveur',
+        badge: p.connected ? 'connecté' : p.restricted && p.configured ? 'accès limité' : null,
+        badgeClass: p.connected ? 'ok' : 'limited',
+        selected: state.source === p.id, disabled: !p.configured,
+      });
+    }
+    return tile({ id: p.id, name: p.name, sub: 'Playlist publique, sans connexion', selected: state.source === p.id });
+  });
+  items.push(tile({ id: 'text', name: 'Texte ou CSV', sub: 'Apple Music, SoundCloud, une liste…', selected: state.source === 'text' }));
+  $('#source-grid').innerHTML = items.join('');
+}
+
+function renderSourceExtra() {
+  const box = $('#source-extra');
+  const p = provider(state.source);
+  if (state.source === 'text') {
+    box.hidden = false;
+    box.innerHTML = `
+      <label class="field-label" for="text-input">Colle ta liste (une ligne « Artiste - Titre », ou un CSV avec en-têtes)</label>
+      <textarea id="text-input" placeholder="Daft Punk - Get Lucky&#10;Angèle - Balance ton quoi&#10;Stromae - Alors on danse">${esc(state.sourceInput)}</textarea>
+      <div class="row"><div class="hint">Astuce : depuis Apple Music, sélectionne les titres d'une playlist, copie-les (⌘C) et colle-les ici.</div>
+      <button class="primary" id="text-go">Continuer →</button></div>`;
+    $('#text-go').onclick = async () => {
+      state.sourceInput = $('#text-input').value;
+      try {
+        const { tracks } = await api('/api/tracks', { source: 'text', text: state.sourceInput });
+        if (!tracks.length) return flash('Aucun titre reconnu dans le texte.');
+        state.playlists = [];
+        state.playlist = { id: 'text', name: 'Ma playlist' };
+        showTracks(tracks);
+        goto(2);
+        $('#playlists-lead').textContent = `${tracks.length} titres lus depuis ton texte.`;
+        $('#playlists').innerHTML = '';
+      } catch (e) { flash(e.message); }
+    };
+  } else if (p && p.publicSource) {
+    box.hidden = false;
+    box.innerHTML = `
+      <label class="field-label" for="deezer-input">Lien de la playlist ou de ton profil Deezer</label>
+      <div class="row" style="margin-top:0"><input id="deezer-input" type="text" placeholder="https://www.deezer.com/fr/playlist/1234567890" value="${esc(state.sourceInput)}">
+      <button class="primary" id="deezer-go">Continuer →</button></div>
+      <p class="hint">Dans Deezer : … › Partager › Copier le lien. La playlist doit être publique.</p>`;
+    $('#deezer-go').onclick = () => { state.sourceInput = $('#deezer-input').value; loadPlaylists(); };
+  } else if (p && !p.connected && p.restricted) {
+    box.hidden = false;
+    box.innerHTML = `<div class="restricted">${restrictedText(p, 'source')}
+      <div class="row"><button class="secondary" id="use-text">Utiliser « Texte ou CSV »</button>
+      <a class="primary" href="/auth/${p.id}" id="login-src">J'ai un accès : me connecter</a></div></div>`;
+    $('#use-text').onclick = () => { state.source = 'text'; renderSources(); renderSourceExtra(); };
+    $('#login-src').onclick = () => saveDraft();
+  } else if (p && !p.connected) {
+    box.hidden = false;
+    box.innerHTML = `<div class="row" style="margin-top:0"><div>Connecte ton compte ${esc(p.name)} pour voir tes playlists.</div>
+      <a class="primary" href="/auth/${p.id}" id="login-src">Se connecter à ${esc(p.name)}</a></div>`;
+    $('#login-src').onclick = () => saveDraft();
+  } else if (p) {
+    box.hidden = false;
+    box.innerHTML = `<div class="row" style="margin-top:0"><div>Connecté en tant que <b>${esc(p.user)}</b>.</div>
+      <button class="secondary" id="logout-src">Se déconnecter</button><button class="primary" id="src-go">Voir mes playlists →</button></div>`;
+    $('#src-go').onclick = loadPlaylists;
+    $('#logout-src').onclick = async () => { await api(`/api/logout/${p.id}`, {}); await refreshProviders(); renderSources(); renderSourceExtra(); };
+  } else box.hidden = true;
+}
+
+$('#source-grid').addEventListener('click', e => {
+  const t = e.target.closest('.tile');
+  if (!t || t.classList.contains('disabled')) return;
+  if (state.source !== t.dataset.id) state.sourceInput = '';
+  state.source = t.dataset.id;
+  flash('');
+  renderSources();
+  renderSourceExtra();
+});
+
+// ---------- Étape 2 : playlists et titres ----------
+async function loadPlaylists() {
+  flash('');
+  goto(2);
+  $('#tracks-box').hidden = true;
+  $('#playlists-lead').textContent = 'Chargement de tes playlists…';
+  $('#playlists').innerHTML = '';
+  try {
+    const { playlists } = await api('/api/playlists', { source: state.source, input: state.sourceInput });
+    state.playlists = playlists;
+    $('#playlists-lead').textContent = playlists.length ? `${playlists.length} playlist(s) trouvée(s). Choisis celle à transférer.` : 'Aucune playlist trouvée.';
+    $('#playlists').innerHTML = playlists.map(p => `
+      <button class="pl" data-id="${esc(p.id)}">
+        ${p.image ? `<img src="${esc(p.image)}" alt="">` : '<div class="ph"></div>'}
+        <div><div>${esc(p.name)}</div><div class="meta">${p.count ?? '?'} titres</div></div>
+      </button>`).join('');
+    if (playlists.length === 1) selectPlaylist(playlists[0].id);
+  } catch (e) {
+    goto(1);
+    flash(e.message);
+  }
+}
+
+$('#playlists').addEventListener('click', e => {
+  const b = e.target.closest('.pl');
+  if (b) selectPlaylist(b.dataset.id);
+});
+
+async function selectPlaylist(id) {
+  state.playlist = state.playlists.find(p => p.id === id);
+  $$('.pl').forEach(el => el.classList.toggle('selected', el.dataset.id === id));
+  $('#tracks-box').hidden = false;
+  $('#tracks').innerHTML = '<li>Chargement des titres…</li>';
+  try {
+    const { tracks } = await api('/api/tracks', { source: state.source, playlistId: id });
+    showTracks(tracks);
+  } catch (e) { flash(e.message); }
+}
+
+function showTracks(tracks, checked) {
+  state.tracks = tracks;
+  state.checked = new Set(checked || tracks.map((_, i) => i));
+  $('#tracks-box').hidden = false;
+  $('#playlist-name').value = state.name || state.playlist?.name || 'Ma playlist';
+  const src = provider(state.source);
+  const attr = $('#attribution');
+  attr.hidden = !src;
+  if (src) attr.textContent = `Informations des titres fournies par ${src.name}. Clique sur un titre pour l'ouvrir sur ${src.name}.`;
+  $('#tracks').innerHTML = tracks.map((t, i) => `
+    <li><input type="checkbox" data-i="${i}" ${state.checked.has(i) ? 'checked' : ''}>
+    <span>${t.url ? `<a class="src" href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.title)}</a>` : esc(t.title)} <span class="artist">— ${esc((t.artists || []).join(', ') || 'artiste inconnu')}</span></span></li>`).join('');
+  updateCount();
+}
+
+function updateCount() {
+  $('#tracks-count').textContent = `${state.checked.size} / ${state.tracks.length} titres sélectionnés`;
+  $('#to-step-3').disabled = state.checked.size === 0;
+}
+
+$('#tracks').addEventListener('change', e => {
+  const i = Number(e.target.dataset.i);
+  e.target.checked ? state.checked.add(i) : state.checked.delete(i);
+  updateCount();
+});
+$('#check-all').onclick = () => { $$('#tracks input').forEach(c => { c.checked = true; }); state.checked = new Set(state.tracks.map((_, i) => i)); updateCount(); };
+$('#uncheck-all').onclick = () => { $$('#tracks input').forEach(c => { c.checked = false; }); state.checked.clear(); updateCount(); };
+$('#to-step-3').onclick = () => { state.name = $('#playlist-name').value.trim(); goto(3); renderTargets(); };
+
+// ---------- Étape 3 : destination ----------
+function renderTargets() {
+  $('#target-grid').innerHTML = state.providers.filter(p => p.asTarget).map(p => {
+    if (p.mode === 'connected') {
+      return tile({
+        id: p.id, name: p.name,
+        sub: !p.configured ? 'Non configuré sur ce serveur' : p.connected ? `Connecté : ${p.user}` : 'Création automatique',
+        badge: p.restricted && !p.connected ? 'accès limité' : 'auto',
+        badgeClass: p.restricted && !p.connected ? 'limited' : 'ok',
+        selected: state.target === p.id, disabled: !p.configured,
+      });
+    }
+    return tile({ id: p.id, name: p.name, sub: 'Liste de liens à ajouter', badge: 'liens', badgeClass: 'links', selected: state.target === p.id });
+  }).join('');
+  renderTargetNote();
+}
+
+function renderTargetNote() {
+  const p = provider(state.target);
+  const note = $('#target-note');
+  const n = state.checked.size;
+  const btn = $('#start');
+  btn.disabled = !p;
+  if (!p) { note.hidden = true; return; }
+  let html = '';
+  if (p.id === state.source) html += 'La source et la destination sont identiques : ça créera une copie de la playlist.<br>';
+  if (p.mode === 'connected' && !p.connected) {
+    html += p.restricted
+      ? `${restrictedText(p, 'target')}<a class="link-btn" href="/auth/${p.id}" id="login-target">J'ai un accès : me connecter →</a>`
+      : `Connecte ton compte ${esc(p.name)} pour créer la playlist. <a class="link-btn" href="/auth/${p.id}" id="login-target">Se connecter →</a>`;
+    btn.disabled = true;
+  }
+  if (p.id === 'youtube') html += `${html ? '<br>' : ''}⚠️ Le quota gratuit de YouTube permet d'ajouter environ 60 titres par jour. Au-delà, les titres restants te seront donnés en liens.`;
+  if (p.id === 'apple') html += `Apple limite les recherches à environ 20 par minute : compte environ ${Math.ceil((n * (p.secondsPerTrack || 3)) / 60)} min pour ${n} titres.`;
+  if (p.id === 'soundcloud') html += 'Sans clé d\'API SoundCloud, chaque titre est donné sous forme de lien de recherche précis : il suffit de choisir le bon résultat.';
+  if (p.id === 'deezer') html += 'Deezer n\'autorise plus la création de playlists par des apps : tu obtiendras un lien direct vers chaque titre trouvé.';
+  note.innerHTML = html;
+  note.hidden = !html;
+  note.className = 'note' + (p.restricted && !p.connected && p.mode === 'connected' ? ' warn' : '');
+  const login = $('#login-target');
+  if (login) login.onclick = () => saveDraft();
+}
+
+$('#target-grid').addEventListener('click', e => {
+  const t = e.target.closest('.tile');
+  if (!t || t.classList.contains('disabled')) return;
+  state.target = t.dataset.id;
+  renderTargets();
+});
+
+$('#start').onclick = async () => {
+  const tracks = state.tracks.filter((_, i) => state.checked.has(i));
+  try {
+    const { jobId } = await api('/api/transfer', { target: state.target, name: state.name || 'Ma playlist', tracks });
+    state.job = { id: jobId };
+    state.results = [];
+    state.filter = 'all';
+    goto(4);
+    $('#results').innerHTML = '';
+    $('#summary').innerHTML = '';
+    $('#job-warning').hidden = true;
+    $('#result-actions').hidden = false;
+    $('#cancel').hidden = false;
+    $('#restart').hidden = true;
+    $('#open-playlist').hidden = true;
+    $$('#filters button').forEach(b => b.classList.toggle('on', b.dataset.filter === 'all'));
+    poll();
+  } catch (e) { flash(e.message); }
+};
+
+// ---------- Étape 4 : progression et résultats ----------
+const doneKey = () => `done:${state.job.id}`;
+function doneSet() { try { return new Set(JSON.parse(localStorage.getItem(doneKey()) || '[]')); } catch { return new Set(); } }
+function saveDone(set) { try { localStorage.setItem(doneKey(), JSON.stringify([...set])); } catch { /* stockage indisponible */ } }
+
+async function poll() {
+  try {
+    const job = await api(`/api/jobs/${state.job.id}?since=${state.results.length}`);
+    state.job = { ...job, results: undefined };
+    state.results.push(...job.results);
+    renderJob();
+    if (job.status === 'running') setTimeout(poll, 1000);
+  } catch (e) { flash(e.message); }
+}
+
+const STATUS = {
+  found: ['✓', 'Trouvé'],
+  unsure: ['?', 'À vérifier'],
+  not_found: ['✕', 'Introuvable'],
+  error: ['!', 'Erreur'],
+  skipped: ['…', 'Non traité'],
+  search_link: ['⌕', 'Lien de recherche'],
+};
+
+function renderJob() {
+  const job = state.job;
+  const links = job.mode === 'links';
+  const pct = job.total ? Math.round((job.done / job.total) * 100) : 0;
+  $('#bar').style.width = pct + '%';
+  $('#phase').textContent = job.status === 'running' ? `${job.done} / ${job.total} — ${job.phase || ''}` : '';
+  $('#job-title').textContent = job.status === 'running'
+    ? `Transfert vers ${job.targetName}…`
+    : job.status === 'error' ? 'Le transfert a échoué' : `« ${job.playlistName} » vers ${job.targetName} : terminé`;
+  if (job.error) flash(job.error);
+  if (job.warning) { $('#job-warning').hidden = false; $('#job-warning').textContent = job.warning; }
+
+  if (job.playlistUrl) { $('#open-playlist').href = job.playlistUrl; $('#open-playlist').hidden = false; }
+  if (job.status !== 'running') { $('#cancel').hidden = true; $('#restart').hidden = false; }
+
+  const count = s => state.results.filter(r => r.status === s).length;
+  const added = state.results.filter(r => r.added).length;
+  const pills = [];
+  if (!links) pills.push(`<span class="pill added">${added} ajoutés à la playlist</span>`);
+  if (job.target === 'soundcloud') pills.push(`<span class="pill unsure">${count('search_link')} liens de recherche</span>`);
+  else pills.push(`<span class="pill found">${count('found')} trouvés</span>`);
+  if (count('unsure')) pills.push(`<span class="pill unsure">${count('unsure')} à vérifier</span>`);
+  const nf = count('not_found') + count('error') + count('skipped');
+  if (nf) pills.push(`<span class="pill not_found">${nf} introuvables</span>`);
+  $('#summary').innerHTML = pills.join('');
+
+  $('#links-hint').hidden = !links;
+  $('#filters').hidden = job.target === 'soundcloud';
+  renderResults();
+}
+
+function renderResults() {
+  const links = state.job.mode === 'links';
+  const done = doneSet();
+  const f = state.filter;
+  const rows = state.results.filter(r =>
+    f === 'all' || r.status === f || (f === 'not_found' && ['not_found', 'error', 'skipped'].includes(r.status)));
+  $('#results').innerHTML = rows.map(r => {
+    const [icon, label] = STATUS[r.status] || ['?', r.status];
+    const match = r.match ? `<div class="t">${esc(r.match.title)}</div><div class="a">${esc((r.match.artists || []).join(', '))}</div>`
+      : `<div class="a">${r.status === 'search_link' ? 'Recherche sur ' + esc(state.job.targetName) : r.added ? '' : 'Pas de correspondance sûre'}</div>`;
+    const openLabel = links
+      ? (r.status === 'found' || r.status === 'unsure' ? 'Ouvrir le titre ↗' : 'Rechercher ↗')
+      : (r.added ? '' : 'Rechercher ↗');
+    const href = links ? r.url : r.searchUrl;
+    return `<tr class="${links && done.has(r.index) ? 'checked' : ''}">
+      <td><span class="status ${r.status}" title="${esc(label)}">${icon}</span></td>
+      <td><div class="t">${r.source.url ? `<a class="src" href="${esc(r.source.url)}" target="_blank" rel="noopener">${esc(r.source.title)}</a>` : esc(r.source.title)}</div><div class="a">${esc((r.source.artists || []).join(', '))}</div></td>
+      <td>${match}</td>
+      <td><div class="cell-actions">
+        ${openLabel && href ? `<a class="open" href="${esc(href)}" target="_blank" rel="noopener">${openLabel}</a>` : ''}
+        ${links ? `<input type="checkbox" title="Ajouté" data-done="${r.index}" ${done.has(r.index) ? 'checked' : ''}>` : ''}
+      </div></td></tr>`;
+  }).join('');
+}
+
+$('#results').addEventListener('change', e => {
+  const i = e.target.dataset.done;
+  if (i === undefined) return;
+  const set = doneSet();
+  e.target.checked ? set.add(Number(i)) : set.delete(Number(i));
+  saveDone(set);
+  e.target.closest('tr').classList.toggle('checked', e.target.checked);
+});
+
+$('#filters').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  state.filter = b.dataset.filter;
+  $$('#filters button').forEach(x => x.classList.toggle('on', x === b));
+  renderResults();
+});
+
+$('#export-csv').onclick = () => {
+  const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const lines = [['Titre', 'Artiste', 'Statut', 'Correspondance', 'Artiste correspondance', 'Lien'].map(q).join(',')];
+  for (const r of state.results) {
+    lines.push([r.source.title, (r.source.artists || []).join(', '), (STATUS[r.status] || [])[1] || r.status,
+      r.match?.title, (r.match?.artists || []).join(', '), r.url].map(q).join(','));
+  }
+  const blob = new Blob(['﻿' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${(state.job.playlistName || 'playlist').replace(/[^\w\- ]+/g, '')} - ${state.job.targetName}.csv`;
+  a.click();
+};
+
+$('#copy-links').onclick = async () => {
+  const text = state.results.map(r => `${(r.source.artists || [])[0] || ''} - ${r.source.title}\t${r.url}`).join('\n');
+  try { await navigator.clipboard.writeText(text); flash('Liens copiés dans le presse-papiers.', true); }
+  catch { flash('Impossible de copier automatiquement.'); }
+};
+
+$('#cancel').onclick = () => api(`/api/jobs/${state.job.id}/cancel`, {}).catch(() => {});
+$('#restart').onclick = () => { flash(''); state.target = null; goto(3); renderTargets(); };
+$$('[data-goto]').forEach(b => b.onclick = () => goto(Number(b.dataset.goto)));
+
+// ---------- Démarrage ----------
+async function refreshProviders() {
+  const { providers, siteName, contactEmail } = await api('/api/providers');
+  state.providers = providers;
+  state.siteName = siteName;
+  state.contactEmail = contactEmail;
+}
+
+// Acceptation des CGU et de la politique de confidentialité (exigé avant toute utilisation)
+const CONSENT_KEY = 'legal-accepted-2026-12-14';
+let consentInMemory = false;
+function hasConsent() { try { return consentInMemory || localStorage.getItem(CONSENT_KEY) === '1'; } catch { return consentInMemory; } }
+function showConsent() {
+  if (hasConsent()) return;
+  $('#consent').hidden = false;
+  $('#consent-check').onchange = e => { $('#consent-ok').disabled = !e.target.checked; };
+  $('#consent-ok').onclick = () => {
+    consentInMemory = true;
+    try { localStorage.setItem(CONSENT_KEY, '1'); } catch { /* stockage indisponible */ }
+    $('#consent').hidden = true;
+  };
+}
+
+$('#forget').onclick = async () => {
+  if (!confirm('Déconnecter tous tes comptes et effacer tes transferts et ta progression ?')) return;
+  try {
+    await api('/api/forget', {});
+    try {
+      Object.keys(localStorage).filter(k => k.startsWith('done:')).forEach(k => localStorage.removeItem(k));
+      sessionStorage.clear();
+    } catch { /* stockage indisponible */ }
+    location.href = '/?forgotten=1';
+  } catch (e) { flash(e.message); }
+};
+
+(async function init() {
+  await refreshProviders();
+  showConsent();
+  const params = new URLSearchParams(location.search);
+  if (params.get('error')) flash(params.get('error'));
+  if (params.get('forgotten')) flash('Tes comptes sont déconnectés et tes données effacées.', true);
+  const restricted = provider(params.get('restricted'));
+  if (restricted) {
+    flash(`${restricted.id === 'youtube' ? 'La connexion à YouTube Music a été annulée ou refusée. ' : 'Ton compte Spotify n\'est pas encore autorisé sur ce site. '}${restrictedText(restricted, 'target').replace(/<\/?p>/g, ' ')}`, 'warn', true);
+  }
+  history.replaceState(null, '', '/');
+
+  const draft = (params.get('connected') || params.get('restricted') || params.get('error')) ? loadDraft() : null;
+  renderSources();
+  if (draft && draft.tracks?.length) {
+    // Retour d'une connexion lancée à l'étape « destination »
+    Object.assign(state, { source: draft.source, sourceInput: draft.sourceInput, playlist: draft.playlist, name: draft.name, target: draft.target });
+    showTracks(draft.tracks, draft.checked);
+    goto(3);
+    renderTargets();
+    if (params.get('connected')) flash(`Compte ${provider(params.get('connected'))?.name || ''} connecté.`, true);
+  } else {
+    if (params.get('connected')) {
+      state.source = params.get('connected');
+      renderSources();
+      renderSourceExtra();
+      flash(`Compte ${provider(state.source)?.name || ''} connecté.`, true);
+    }
+    goto(1);
+  }
+})();

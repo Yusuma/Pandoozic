@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Politique de confidentialité — {{SITE_NAME}}</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="top"><div class="brand"><a href="/"><span class="logo">⇄</span> {{SITE_NAME}}</a></div></header>
+  <main>
+    <article class="panel legal">
+      <h1>Politique de confidentialité</h1>
+      <p class="updated">Dernière mise à jour : {{UPDATED}}</p>
+
+      <p>Cette politique explique quelles données personnelles {{SITE_NAME}} traite, pourquoi, pendant combien de temps et avec qui elles sont partagées. Elle s'applique conformément au Règlement général sur la protection des données (RGPD, règlement UE 2016/679) et à la loi « Informatique et Libertés » du 6 janvier 1978 modifiée.</p>
+
+      <h2>1. Responsable du traitement</h2>
+      <p>Le responsable du traitement est l'éditeur du site, identifié dans les <a href="/legal/mentions-legales">mentions légales</a>. Pour toute question ou réclamation sur vos données : {{LEGAL_EMAIL}}.</p>
+
+      <h2>2. Nos principes</h2>
+      <ul>
+        <li><b>Minimisation</b> : seules les données nécessaires au transfert que vous demandez sont traitées.</li>
+        <li><b>Pas de stockage durable</b> : vos connexions et vos résultats sont gardés uniquement dans la mémoire vive du serveur, pendant votre session. Ils ne sont jamais enregistrés dans une base de données.</li>
+        <li><b>Pas de publicité ni de revente</b> : aucune donnée n'est vendue, louée ou utilisée à des fins publicitaires. Aucun outil de mesure d'audience ni aucun traceur tiers n'est installé sur le site.</li>
+        <li><b>Pas d'audio</b> : aucun fichier audio ou vidéo n'est copié.</li>
+      </ul>
+
+      <h2>3. Données traitées, finalités, bases légales et durées</h2>
+      <table>
+        <thead><tr><th>Données</th><th>Pourquoi</th><th>Base légale</th><th>Durée de conservation</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>Jetons d'accès Spotify et/ou Google, obtenus quand vous connectez un compte</td>
+            <td>Agir pour vous sur la plateforme : lire vos playlists, rechercher des titres, créer la nouvelle playlist</td>
+            <td>Exécution du service demandé (art. 6.1.b RGPD)</td>
+            <td>Jusqu'à la déconnexion, ou au plus tard 12 heures après votre dernière activité. Supprimés aussi à chaque redémarrage du serveur.</td>
+          </tr>
+          <tr>
+            <td>Identifiant et nom d'affichage de votre compte Spotify, ou nom de votre chaîne YouTube</td>
+            <td>Vous indiquer quel compte est connecté et identifier vos propres playlists</td>
+            <td>Exécution du service</td>
+            <td>Comme ci-dessus</td>
+          </tr>
+          <tr>
+            <td>Contenu des playlists (titres, artistes, albums, durées, ISRC, liens), liens Deezer ou texte que vous saisissez</td>
+            <td>Rechercher les titres équivalents et afficher le résultat</td>
+            <td>Exécution du service</td>
+            <td>Pendant la session (12 heures au plus après votre dernière activité)</td>
+          </tr>
+          <tr>
+            <td>Cookie de session et stockage local du navigateur</td>
+            <td>Faire fonctionner le site (voir la <a href="/legal/cookies">politique relative aux cookies</a>)</td>
+            <td>Strictement nécessaire au service</td>
+            <td>Voir la politique relative aux cookies</td>
+          </tr>
+          <tr>
+            <td>Adresse IP, date et heure, page demandée</td>
+            <td>Sécurité : limiter les abus (pas plus de 120 requêtes par minute), journaux techniques de l'hébergeur</td>
+            <td>Intérêt légitime : sécuriser le service (art. 6.1.f RGPD)</td>
+            <td>1 minute pour le compteur anti-abus. Journaux de l'hébergeur : selon sa propre politique.</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>Aucune décision automatisée produisant des effets juridiques à votre égard n'est prise. La comparaison automatique des titres sert uniquement à proposer des correspondances.</p>
+
+      <h2>4. Données reçues de Google / YouTube</h2>
+      <p>Si vous connectez YouTube Music, {{SITE_NAME}} demande l'autorisation « Gérer votre compte YouTube » (scope <code>youtube</code>). Elle sert exclusivement à :</p>
+      <ul>
+        <li>lister vos playlists et lire leur contenu ;</li>
+        <li>rechercher des vidéos musicales correspondant à vos titres ;</li>
+        <li>créer une nouvelle playlist privée et y ajouter les titres trouvés.</li>
+      </ul>
+      <p>{{SITE_NAME}} ne supprime ni ne modifie aucune de vos playlists existantes, et ne publie rien en votre nom. Les jetons sont révoqués auprès de Google lorsque vous vous déconnectez.</p>
+      <p>L'utilisation et le transfert à toute autre application des informations reçues des API Google respectent les <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener">règles relatives aux données utilisateur des services d'API Google</a> (Google API Services User Data Policy), y compris les exigences d'utilisation limitée (Limited Use). Ces données ne servent jamais à la publicité et ne sont lues par aucun humain, sauf avec votre accord explicite ou pour des raisons de sécurité ou d'obligation légale.</p>
+      <p>{{SITE_NAME}} utilise les services d'API YouTube. Le traitement de vos données par Google est régi par les <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">règles de confidentialité de Google</a> (http://www.google.com/policies/privacy), et l'utilisation de YouTube par les <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">conditions d'utilisation de YouTube</a>.</p>
+      <p>Vous pouvez retirer à tout moment l'accès de {{SITE_NAME}} à votre compte Google depuis la page des paramètres de sécurité de Google : <a href="https://security.google.com/settings/security/permissions" target="_blank" rel="noopener">https://security.google.com/settings/security/permissions</a>.</p>
+
+      <h2>5. Données reçues de Spotify</h2>
+      <p>Si vous connectez Spotify, {{SITE_NAME}} demande ces autorisations :</p>
+      <ul>
+        <li>lire vos playlists privées et collaboratives, ainsi que vos titres likés ;</li>
+        <li>créer et modifier des playlists.</li>
+      </ul>
+      <p>Seules vos propres playlists sont proposées au transfert. Les informations des titres affichées sont fournies par Spotify, avec un lien vers chaque titre.</p>
+      <p>Lorsque vous vous déconnectez, vos données sont supprimées immédiatement de nos serveurs, et dans tous les cas dans les 5 jours. Vous pouvez aussi retirer l'accès depuis votre compte Spotify : <a href="https://www.spotify.com/account/apps/" target="_blank" rel="noopener">https://www.spotify.com/account/apps/</a>. Le traitement par Spotify est régi par sa <a href="https://www.spotify.com/legal/privacy-policy/" target="_blank" rel="noopener">politique de confidentialité</a>.</p>
+
+      <h2>6. Deezer, Apple Music et SoundCloud</h2>
+      <p>Pour ces plateformes, aucune connexion à votre compte n'est demandée. Le serveur de {{SITE_NAME}} envoie aux API publiques de Deezer et d'Apple (iTunes Search) uniquement des noms de titres et d'artistes, ou l'identifiant d'une playlist publique Deezer, sans aucune donnée vous identifiant. Lorsque vous ouvrez un lien fourni, vous êtes sur le site de la plateforme concernée, qui applique sa propre politique de confidentialité.</p>
+
+      <h2>7. Destinataires</h2>
+      <p>Vos données ne sont communiquées qu'aux destinataires suivants :</p>
+      <ul>
+        <li>les plateformes que vous choisissez d'utiliser, et seulement pour réaliser le transfert ;</li>
+        <li>l'hébergeur du site, en tant que sous-traitant technique : {{HOSTING}} ;</li>
+        <li>les autorités, si la loi l'exige.</li>
+      </ul>
+
+      <h2>8. Transferts hors de l'Union européenne</h2>
+      <p>L'hébergeur Render Services, Inc. est établi aux États-Unis et déclare être certifié au titre du cadre de protection des données UE–États-Unis (EU-US Data Privacy Framework). La Commission européenne reconnaît que ce cadre assure un niveau de protection adéquat. Spotify, Google et les autres plateformes peuvent traiter vos données hors de l'Union européenne, selon leurs propres garanties décrites dans leurs politiques.</p>
+
+      <h2>9. Sécurité</h2>
+      <p>Les échanges sont chiffrés (HTTPS). Le cookie de session n'est pas accessible aux scripts de la page. Les jetons ne sont jamais envoyés à votre navigateur ni enregistrés sur disque. Le site applique des en-têtes de sécurité et limite le nombre de requêtes. Aucun système n'étant parfaitement sûr, nous vous invitons à vous déconnecter après utilisation.</p>
+
+      <h2>10. Vos droits</h2>
+      <p>Vous disposez des droits suivants sur vos données :</p>
+      <ul>
+        <li>droit d'accès et de rectification ;</li>
+        <li>droit à l'effacement ;</li>
+        <li>droit à la limitation du traitement ;</li>
+        <li>droit d'opposition (pour les traitements fondés sur l'intérêt légitime) ;</li>
+        <li>droit à la portabilité ;</li>
+        <li>droit de définir des directives sur le sort de vos données après votre décès.</li>
+      </ul>
+      <p>Le moyen le plus rapide d'exercer votre droit à l'effacement est le lien « Déconnecter mes comptes et effacer mes données », en bas de chaque page : il supprime immédiatement vos jetons, vos transferts et votre progression. Vous pouvez aussi écrire à {{LEGAL_EMAIL}}. Une réponse vous sera apportée dans un délai d'un mois.</p>
+      <p>Si vous estimez que vos droits ne sont pas respectés, vous pouvez introduire une réclamation auprès de la CNIL : <a href="https://www.cnil.fr/fr/plaintes" target="_blank" rel="noopener">www.cnil.fr/fr/plaintes</a>.</p>
+
+      <h2>11. Mineurs</h2>
+      <p>Le service est destiné aux personnes autorisées à utiliser les plateformes concernées. Un mineur de moins de 15 ans ne doit utiliser le service qu'avec l'accord de ses parents ou de son représentant légal.</p>
+
+      <h2>12. Modifications</h2>
+      <p>Cette politique peut évoluer. La date de dernière mise à jour figure en haut de la page. En cas de changement important, une nouvelle acceptation vous est demandée.</p>
+    </article>
+  </main>
+  <footer><nav class="legal-links"><a href="/">Accueil</a><a href="/legal/mentions-legales">Mentions légales</a><a href="/legal/cgu">CGU</a><a href="/legal/confidentialite">Confidentialité</a><a href="/legal/cookies">Cookies</a></nav></footer>
+</body>
+</html>

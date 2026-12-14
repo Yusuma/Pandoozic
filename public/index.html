@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{SITE_NAME}} — transfère tes playlists</title>
+  <meta name="description" content="Transfère tes playlists entre Spotify, YouTube Music, Deezer, Apple Music et SoundCloud.">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="logo">⇄</span> {{SITE_NAME}}</div>
+    <ol class="steps" id="steps">
+      <li data-step="1">Source</li>
+      <li data-step="2">Playlist</li>
+      <li data-step="3">Destination</li>
+      <li data-step="4">Transfert</li>
+    </ol>
+  </header>
+
+  <main>
+    <div id="flash" class="flash" hidden></div>
+
+    <!-- Étape 1 : source -->
+    <section class="panel" id="step-1">
+      <h1>D'où vient ta playlist ?</h1>
+      <p class="lead">Choisis la plateforme de départ.</p>
+      <div class="grid" id="source-grid"></div>
+
+      <div id="source-extra" class="extra" hidden></div>
+    </section>
+
+    <!-- Étape 2 : playlist -->
+    <section class="panel" id="step-2" hidden>
+      <button class="back" data-goto="1">← Changer de source</button>
+      <h1>Quelle playlist ?</h1>
+      <p class="lead" id="playlists-lead"></p>
+      <div id="playlists" class="playlists"></div>
+
+      <div id="tracks-box" class="tracks-box" hidden>
+        <div class="tracks-head">
+          <div>
+            <label class="field-label" for="playlist-name">Nom de la nouvelle playlist</label>
+            <input id="playlist-name" type="text" maxlength="150">
+          </div>
+          <div class="tracks-count" id="tracks-count"></div>
+        </div>
+        <div class="tracks-tools">
+          <button class="link-btn" id="check-all">Tout cocher</button>
+          <button class="link-btn" id="uncheck-all">Tout décocher</button>
+        </div>
+        <p class="attribution" id="attribution" hidden></p>
+        <ul id="tracks" class="tracks"></ul>
+        <div class="actions"><button class="primary" id="to-step-3">Choisir la destination →</button></div>
+      </div>
+    </section>
+
+    <!-- Étape 3 : destination -->
+    <section class="panel" id="step-3" hidden>
+      <button class="back" data-goto="2">← Revenir aux titres</button>
+      <h1>Vers quelle plateforme ?</h1>
+      <p class="lead">Sur Spotify et YouTube Music, la playlist est créée automatiquement. Sur Deezer, Apple Music et SoundCloud, tu obtiens la liste des titres avec un lien vers chacun, pour les ajouter toi-même.</p>
+      <div class="grid" id="target-grid"></div>
+      <div id="target-note" class="note" hidden></div>
+      <div class="actions"><button class="primary" id="start" disabled>Lancer le transfert</button></div>
+    </section>
+
+    <!-- Étape 4 : progression et résultats -->
+    <section class="panel" id="step-4" hidden>
+      <h1 id="job-title">Transfert en cours…</h1>
+      <div class="progress"><div class="bar" id="bar"></div></div>
+      <p class="phase" id="phase"></p>
+      <div id="job-warning" class="note warn" hidden></div>
+
+      <div class="summary" id="summary"></div>
+      <div class="result-actions" id="result-actions" hidden>
+        <a class="primary" id="open-playlist" target="_blank" rel="noopener" hidden>Ouvrir la playlist</a>
+        <button class="secondary" id="export-csv">Exporter en CSV</button>
+        <button class="secondary" id="copy-links">Copier les liens</button>
+        <button class="secondary" id="cancel">Arrêter</button>
+        <button class="secondary" id="restart" hidden>Nouveau transfert</button>
+      </div>
+
+      <div class="filters" id="filters">
+        <button data-filter="all" class="on">Tous</button>
+        <button data-filter="found">Trouvés</button>
+        <button data-filter="unsure">À vérifier</button>
+        <button data-filter="not_found">Introuvables</button>
+      </div>
+      <p class="hint" id="links-hint" hidden>Ouvre chaque titre, ajoute-le à ta playlist, puis coche la case : ta progression est gardée dans ce navigateur.</p>
+      <table class="results">
+        <thead><tr><th></th><th>Titre d'origine</th><th>Correspondance</th><th></th></tr></thead>
+        <tbody id="results"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <!-- Acceptation des conditions (première visite) -->
+  <div class="consent" id="consent" hidden>
+    <div class="consent-box" role="dialog" aria-modal="true" aria-labelledby="consent-title">
+      <h2 id="consent-title">Bienvenue sur {{SITE_NAME}}</h2>
+      <p>{{SITE_NAME}} recherche les titres de tes playlists sur d'autres plateformes. Seules les informations des titres (nom, artiste, durée) sont traitées : aucun fichier audio n'est copié, et tes connexions et résultats sont effacés à la fin de ta session.</p>
+      <label class="check"><input type="checkbox" id="consent-check">
+        <span>J'ai lu et j'accepte les <a href="/legal/cgu" target="_blank">conditions générales d'utilisation</a> et la <a href="/legal/confidentialite" target="_blank">politique de confidentialité</a>. Si j'utilise YouTube Music, j'accepte aussi les <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">conditions d'utilisation de YouTube</a>.</span>
+      </label>
+      <button class="primary" id="consent-ok" disabled>Continuer</button>
+    </div>
+  </div>
+
+  <footer>
+    <nav class="legal-links">
+      <a href="/legal/mentions-legales">Mentions légales</a>
+      <a href="/legal/cgu">CGU</a>
+      <a href="/legal/confidentialite">Confidentialité</a>
+      <a href="/legal/cookies">Cookies</a>
+      <button class="link-btn" id="forget">Déconnecter mes comptes et effacer mes données</button>
+    </nav>
+    <p>{{SITE_NAME}} est un service indépendant, ni affilié ni approuvé par Spotify, Google/YouTube, Deezer, Apple ou SoundCloud. Ces noms sont des marques de leurs propriétaires respectifs et ne sont cités que pour désigner les services compatibles. Les informations des titres sont fournies par chaque plateforme.</p>
+  </footer>
+  <script src="/app.js"></script>
+</body>
+</html>
