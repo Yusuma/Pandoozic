@@ -135,9 +135,15 @@ function summarizeTrack(t) {
   return { title: t.title, artists: t.artists, album: t.album, url: t.url };
 }
 
-async function runJob(job, session, target, tracks, playlistName) {
+async function runJob(job, session, target, tracks, playlistName, existingId) {
   try {
-    if (target.mode === 'connected') {
+    let existing = new Set();
+    if (target.mode === 'connected' && existingId) {
+      job.phase = 'Lecture de ta playlist…';
+      existing = await target.existingKeys(session, existingId);
+      job.playlistId = existingId;
+      job.playlistUrl = target.playlistUrl(existingId);
+    } else if (target.mode === 'connected') {
       job.phase = 'Création de la playlist…';
       const created = await target.createPlaylist(
         session,
@@ -167,7 +173,10 @@ async function runJob(job, session, target, tracks, playlistName) {
         row.url = best.candidate?.url || target.fallbackUrl(track);
         row.searchUrl = target.fallbackUrl(track);
 
-        if (target.mode === 'connected' && best.status === 'found') {
+        if (target.mode === 'connected' && best.status === 'found' && existing.has(target.keyOf(best.candidate))) {
+          row.status = 'already';
+        } else if (target.mode === 'connected' && best.status === 'found') {
+          existing.add(target.keyOf(best.candidate)); // évite aussi les doublons dans la sélection
           if (target.addOneByOne) await target.addTracks(session, job.playlistId, [best.candidate]);
           else { pending.push(best.candidate); if (pending.length >= 100) await flush(); }
           row.added = true;
@@ -280,6 +289,16 @@ async function handle(req, res) {
       return send(res, 200, { playlists });
     }
 
+    // Playlists de la destination dans lesquelles on peut ajouter des titres
+    if (p === '/api/target-playlists' && req.method === 'POST') {
+      const body = await readBody(req);
+      const target = PROVIDERS[body.target];
+      if (!target || target.mode !== 'connected') return send(res, 400, { error: 'Destination inconnue' });
+      if (!session.tokens[target.id]) return send(res, 401, { error: `Connecte-toi d'abord à ${target.name}.` });
+      const playlists = (await target.listPlaylists(session)).filter(pl => pl.id !== 'liked');
+      return send(res, 200, { playlists });
+    }
+
     if (p === '/api/tracks' && req.method === 'POST') {
       const body = await readBody(req);
       if (body.source === 'text') return send(res, 200, { tracks: parseText(body.text) });
@@ -306,13 +325,15 @@ async function handle(req, res) {
         targetName: target.name,
         mode: target.mode,
         playlistName: body.name || 'Playlist transférée',
+        existing: Boolean(body.existingPlaylistId && target.mode === 'connected'),
         total: tracks.length,
         done: 0,
         results: [],
         phase: 'Démarrage…',
       };
       session.jobs.set(job.id, job);
-      runJob(job, session, target, tracks, job.playlistName);
+      const existingId = target.mode === 'connected' && typeof body.existingPlaylistId === 'string' ? body.existingPlaylistId : null;
+      runJob(job, session, target, tracks, job.playlistName, existingId);
       return send(res, 200, { jobId: job.id });
     }
 

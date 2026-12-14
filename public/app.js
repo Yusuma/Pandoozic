@@ -24,6 +24,9 @@ const state = {
   checked: new Set(),
   name: '',
   target: null,
+  dest: 'new',            // 'new' ou 'existing'
+  destPlaylist: null,     // { id, name } si playlist existante
+  targetPlaylists: {},    // cache des playlists de chaque destination
   job: null,
   results: [],
   filter: 'all',
@@ -115,7 +118,7 @@ function tile({ id, name, sub, badge, badgeClass, selected, disabled }) {
 function saveDraft() {
   sessionStorage.setItem('draft', JSON.stringify({
     source: state.source, sourceInput: state.sourceInput, playlist: state.playlist,
-    tracks: state.tracks, checked: [...state.checked], name: $('#playlist-name').value, target: state.target,
+    tracks: state.tracks, checked: [...state.checked], name: state.name, target: state.target,
   }));
 }
 function loadDraft() {
@@ -256,21 +259,45 @@ async function selectPlaylist(id) {
 function showTracks(tracks, checked) {
   state.tracks = tracks;
   state.checked = new Set(checked || tracks.map((_, i) => i));
+  if (!checked) state.name = state.playlist?.name || 'Ma playlist';
   $('#tracks-box').hidden = false;
-  $('#playlist-name').value = state.name || state.playlist?.name || 'Ma playlist';
+  $('#track-filter').value = '';
   const src = provider(state.source);
   const attr = $('#attribution');
   attr.hidden = !src;
   if (src) attr.textContent = `Informations des titres fournies par ${src.name}. Clique sur un titre pour l'ouvrir sur ${src.name}.`;
   $('#tracks').innerHTML = tracks.map((t, i) => `
-    <li><input type="checkbox" data-i="${i}" ${state.checked.has(i) ? 'checked' : ''}>
-    <span>${t.url ? `<a class="src" href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.title)}</a>` : esc(t.title)} <span class="artist">— ${esc((t.artists || []).join(', ') || 'artiste inconnu')}</span></span></li>`).join('');
+    <li data-search="${esc(`${t.title} ${(t.artists || []).join(' ')}`.toLowerCase())}"><label><input type="checkbox" data-i="${i}" ${state.checked.has(i) ? 'checked' : ''}>
+    <span class="num">${i + 1}</span>
+    <span>${t.url ? `<a class="src" href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.title)}</a>` : esc(t.title)} <span class="artist">— ${esc((t.artists || []).join(', ') || 'artiste inconnu')}</span></span></label></li>`).join('');
   updateCount();
 }
 
+// Titres visibles (en tenant compte de la recherche)
+function visibleRows() {
+  return $$('#tracks li').filter(li => !li.hidden);
+}
+
 function updateCount() {
-  $('#tracks-count').textContent = `${state.checked.size} / ${state.tracks.length} titres sélectionnés`;
+  $('#tracks-count').textContent = `${state.checked.size} titre${state.checked.size > 1 ? 's' : ''} sélectionné${state.checked.size > 1 ? 's' : ''} sur ${state.tracks.length}`;
   $('#to-step-3').disabled = state.checked.size === 0;
+  const boxes = visibleRows().map(li => li.querySelector('input'));
+  const on = boxes.filter(b => b.checked).length;
+  const all = $('#select-all');
+  all.checked = boxes.length > 0 && on === boxes.length;
+  all.indeterminate = on > 0 && on < boxes.length;
+  const filtered = $('#track-filter').value.trim();
+  $('#select-all-label').textContent = filtered ? `Tout sélectionner (${boxes.length} résultat${boxes.length > 1 ? 's' : ''})` : 'Tout sélectionner';
+}
+
+function setRows(rows, value) {
+  for (const li of rows) {
+    const box = li.querySelector('input');
+    const i = Number(box.dataset.i);
+    box.checked = typeof value === 'function' ? value(box.checked) : value;
+    box.checked ? state.checked.add(i) : state.checked.delete(i);
+  }
+  updateCount();
 }
 
 $('#tracks').addEventListener('change', e => {
@@ -278,11 +305,75 @@ $('#tracks').addEventListener('change', e => {
   e.target.checked ? state.checked.add(i) : state.checked.delete(i);
   updateCount();
 });
-$('#check-all').onclick = () => { $$('#tracks input').forEach(c => { c.checked = true; }); state.checked = new Set(state.tracks.map((_, i) => i)); updateCount(); };
-$('#uncheck-all').onclick = () => { $$('#tracks input').forEach(c => { c.checked = false; }); state.checked.clear(); updateCount(); };
-$('#to-step-3').onclick = () => { state.name = $('#playlist-name').value.trim(); goto(3); renderTargets(); };
+$('#select-all').onchange = e => setRows(visibleRows(), e.target.checked);
+$('#invert-sel').onclick = () => setRows(visibleRows(), v => !v);
+$('#track-filter').oninput = e => {
+  const q = e.target.value.trim().toLowerCase();
+  $$('#tracks li').forEach(li => { li.hidden = q && !li.dataset.search.includes(q); });
+  updateCount();
+};
+$('#to-step-3').onclick = () => { goto(3); renderTargets(); };
 
 // ---------- Étape 3 : destination ----------
+// Choix : nouvelle playlist ou playlist existante
+function renderDest() {
+  const p = provider(state.target);
+  const box = $('#dest-box');
+  const n = state.checked.size;
+  $('#selection-summary').innerHTML = `🎵 <b>${n} titre${n > 1 ? 's' : ''}</b> à transférer · <button class="link-btn" id="edit-selection">Modifier la sélection</button>`;
+  $('#edit-selection').onclick = () => goto(2);
+  if (!p || (p.mode === 'connected' && !p.connected)) { box.hidden = true; return; }
+  box.hidden = false;
+  const connected = p.mode === 'connected';
+  $('#dest-choices').hidden = !connected;
+  if (!connected) state.dest = 'new';
+  $$('input[name=dest]').forEach(r => { r.checked = r.value === state.dest; });
+  $$('.choice').forEach(c => c.classList.toggle('on', c.querySelector('input').checked));
+  $('#dest-new').hidden = state.dest !== 'new';
+  $('#dest-existing').hidden = state.dest !== 'existing';
+  $('#playlist-name-label').textContent = connected
+    ? 'Nom de la nouvelle playlist'
+    : `Nom de ta playlist sur ${p.name} (pour t'y retrouver dans les résultats)`;
+  $('#playlist-name').value = state.name || 'Ma playlist';
+  if (state.dest === 'existing') loadTargetPlaylists(p);
+}
+
+async function loadTargetPlaylists(p) {
+  const list = $('#existing-list');
+  const render = playlists => {
+    $('#existing-hint').textContent = playlists.length
+      ? `Choisis la playlist ${p.name} à compléter :`
+      : `Aucune playlist ${p.name} trouvée. Crée plutôt une nouvelle playlist.`;
+    list.innerHTML = playlists.map(pl => `
+      <button class="pl${state.destPlaylist?.id === pl.id ? ' selected' : ''}" data-id="${esc(pl.id)}" data-name="${esc(pl.name)}">
+        ${pl.image ? `<img src="${esc(pl.image)}" alt="">` : '<div class="ph"></div>'}
+        <div><div>${esc(pl.name)}</div><div class="meta">${pl.count ?? '?'} titres</div></div>
+      </button>`).join('');
+  };
+  if (state.targetPlaylists[p.id]) return render(state.targetPlaylists[p.id]);
+  $('#existing-hint').textContent = 'Chargement de tes playlists…';
+  list.innerHTML = '';
+  try {
+    const { playlists } = await api('/api/target-playlists', { target: p.id });
+    state.targetPlaylists[p.id] = playlists;
+    if (state.target === p.id && state.dest === 'existing') render(playlists);
+  } catch (e) { $('#existing-hint').textContent = e.message; }
+}
+
+$('#dest-choices').addEventListener('change', e => {
+  if (e.target.name !== 'dest') return;
+  state.dest = e.target.value;
+  renderTargetNote();
+});
+$('#playlist-name').oninput = e => { state.name = e.target.value; };
+$('#existing-list').addEventListener('click', e => {
+  const b = e.target.closest('.pl');
+  if (!b) return;
+  state.destPlaylist = { id: b.dataset.id, name: b.dataset.name };
+  $$('#existing-list .pl').forEach(x => x.classList.toggle('selected', x === b));
+  renderTargetNote();
+});
+
 function renderTargets() {
   $('#target-grid').innerHTML = state.providers.filter(p => p.asTarget).map(p => {
     if (p.mode === 'connected') {
@@ -321,6 +412,8 @@ function renderTargetNote() {
   note.innerHTML = html;
   note.hidden = !html;
   note.className = 'note' + (p.restricted && !p.connected && p.mode === 'connected' ? ' warn' : '');
+  renderDest();
+  if (p.mode === 'connected' && state.dest === 'existing' && !state.destPlaylist) btn.disabled = true;
   const login = $('#login-target');
   if (login) login.onclick = () => saveDraft();
 }
@@ -328,14 +421,22 @@ function renderTargetNote() {
 $('#target-grid').addEventListener('click', e => {
   const t = e.target.closest('.tile');
   if (!t || t.classList.contains('disabled')) return;
+  if (state.target !== t.dataset.id) state.destPlaylist = null;
   state.target = t.dataset.id;
   renderTargets();
 });
 
 $('#start').onclick = async () => {
   const tracks = state.tracks.filter((_, i) => state.checked.has(i));
+  const p = provider(state.target);
+  const toExisting = p.mode === 'connected' && state.dest === 'existing' && state.destPlaylist;
   try {
-    const { jobId } = await api('/api/transfer', { target: state.target, name: state.name || 'Ma playlist', tracks });
+    const { jobId } = await api('/api/transfer', {
+      target: state.target,
+      name: toExisting ? state.destPlaylist.name : ((state.name || '').trim() || 'Ma playlist'),
+      existingPlaylistId: toExisting ? state.destPlaylist.id : undefined,
+      tracks,
+    });
     state.job = { id: jobId };
     state.results = [];
     state.filter = 'all';
@@ -374,6 +475,7 @@ const STATUS = {
   error: ['!', 'Erreur'],
   skipped: ['…', 'Non traité'],
   search_link: ['⌕', 'Lien de recherche'],
+  already: ['＝', 'Déjà dans la playlist'],
 };
 
 function renderJob() {
@@ -400,7 +502,8 @@ function renderJob() {
   const count = s => state.results.filter(r => r.status === s).length;
   const added = state.results.filter(r => r.added).length;
   const pills = [];
-  if (!links) pills.push(`<span class="pill added">${added} ajoutés à la playlist</span>`);
+  if (!links) pills.push(`<span class="pill added">${added} ajouté${added > 1 ? 's' : ''} à la playlist</span>`);
+  if (count('already')) pills.push(`<span class="pill found">${count('already')} déjà présent${count('already') > 1 ? 's' : ''}</span>`);
   if (job.target === 'soundcloud') pills.push(`<span class="pill unsure">${count('search_link')} liens de recherche</span>`);
   else pills.push(`<span class="pill found">${count('found')} trouvés</span>`);
   if (count('unsure')) pills.push(`<span class="pill unsure">${count('unsure')} à vérifier</span>`);
@@ -418,14 +521,14 @@ function renderResults() {
   const done = doneSet();
   const f = state.filter;
   const rows = state.results.filter(r =>
-    f === 'all' || r.status === f || (f === 'not_found' && ['not_found', 'error', 'skipped'].includes(r.status)));
+    f === 'all' || r.status === f || (f === 'found' && r.status === 'already') || (f === 'not_found' && ['not_found', 'error', 'skipped'].includes(r.status)));
   $('#results').innerHTML = rows.map(r => {
     const [icon, label] = STATUS[r.status] || ['?', r.status];
     const match = r.match ? `<div class="t">${esc(r.match.title)}</div><div class="a">${esc((r.match.artists || []).join(', '))}</div>`
       : `<div class="a">${r.status === 'search_link' ? 'Recherche sur ' + esc(state.job.targetName) : r.added ? '' : 'Pas de correspondance sûre'}</div>`;
     const openLabel = links
       ? (r.status === 'found' || r.status === 'unsure' ? 'Ouvrir le titre ↗' : 'Rechercher ↗')
-      : (r.added ? '' : 'Rechercher ↗');
+      : (r.added || r.status === 'already' ? '' : 'Rechercher ↗');
     const href = links ? r.url : r.searchUrl;
     return `<tr class="${links && done.has(r.index) ? 'checked' : ''}">
       <td><span class="status ${r.status}" title="${esc(label)}">${icon}</span></td>

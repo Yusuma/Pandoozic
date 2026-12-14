@@ -46,14 +46,14 @@
       <div id="tracks-box" class="tracks-box" hidden>
         <div class="tracks-head">
           <div>
-            <label class="field-label" for="playlist-name">Nom de la nouvelle playlist</label>
-            <input id="playlist-name" type="text" maxlength="150">
+            <h2 class="box-title">Choisis les titres à transférer</h2>
+            <div class="tracks-count" id="tracks-count"></div>
           </div>
-          <div class="tracks-count" id="tracks-count"></div>
+          <input id="track-filter" type="search" placeholder="Rechercher un titre ou un artiste…" aria-label="Rechercher dans les titres">
         </div>
         <div class="tracks-tools">
-          <button class="link-btn" id="check-all">Tout cocher</button>
-          <button class="link-btn" id="uncheck-all">Tout décocher</button>
+          <label class="select-all"><input type="checkbox" id="select-all"> <span id="select-all-label">Tout sélectionner</span></label>
+          <button class="link-btn" id="invert-sel">Inverser la sélection</button>
         </div>
         <p class="attribution" id="attribution" hidden></p>
         <ul id="tracks" class="tracks"></ul>
@@ -68,6 +68,26 @@
       <p class="lead">Sur Spotify et YouTube Music, la playlist est créée automatiquement. Sur Deezer, Apple Music et SoundCloud, tu obtiens la liste des titres avec un lien vers chacun, pour les ajouter toi-même.</p>
       <div class="grid" id="target-grid"></div>
       <div id="target-note" class="note" hidden></div>
+
+      <div id="dest-box" class="dest-box" hidden>
+        <h2 class="box-title">Où ranger les titres ?</h2>
+        <div class="choices" id="dest-choices">
+          <label class="choice"><input type="radio" name="dest" value="new" checked>
+            <span><b>Créer une nouvelle playlist</b><small>Une playlist privée est créée sur ton compte.</small></span></label>
+          <label class="choice"><input type="radio" name="dest" value="existing">
+            <span><b>Ajouter à une playlist existante</b><small>Les titres déjà présents ne sont pas ajoutés en double.</small></span></label>
+        </div>
+        <div id="dest-new">
+          <label class="field-label" for="playlist-name" id="playlist-name-label">Nom de la nouvelle playlist</label>
+          <input id="playlist-name" type="text" maxlength="150">
+        </div>
+        <div id="dest-existing" hidden>
+          <p class="hint" id="existing-hint">Chargement de tes playlists…</p>
+          <div id="existing-list" class="playlists"></div>
+        </div>
+      </div>
+
+      <p class="selection-summary" id="selection-summary"></p>
       <div class="actions"><button class="secondary" data-goto="2">← Retour</button><button class="primary" id="start" disabled>Lancer le transfert ♪</button></div>
     </section>
 
